@@ -12,6 +12,8 @@ fi
 # Probe the capability, not a version string. Unsupported Git must not leave a
 # global hook path that silently disables a repository's own hooks.
 # git hook list needs a repository even though the registration is global.
+# An inherited GIT_DIR would point the probe at the caller's repository.
+unset GIT_DIR GIT_WORK_TREE
 probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-git-guard-install.XXXXXX")
 trap 'rm -rf "$probe_dir"' EXIT
 trap 'exit 1' HUP INT TERM

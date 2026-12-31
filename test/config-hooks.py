@@ -193,7 +193,8 @@ outside_env = dict(env, GIT_CONFIG_GLOBAL=str(root / "outside-config"),
                    AGENT_GUARD_INSTALL_DIR=str(root / "outside-install"))
 outside = root / "not-a-repo"
 outside.mkdir()
-p = run([str(ROOT / "install.sh")], outside, outside_env, False)
+# An inherited GIT_DIR must not redirect the probe repository.
+p = run([str(ROOT / "install.sh")], outside, dict(outside_env, GIT_DIR=str(outside / ".git")), False)
 installed = run(["git", "hook", "list", "pre-push"], work, outside_env, False)
 check("install outside a repository lists and registers the configured hook",
       p.returncode == 0 and "agent-git-guard" in p.stdout.splitlines() and
