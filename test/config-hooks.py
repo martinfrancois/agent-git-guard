@@ -186,6 +186,21 @@ check("in-place install succeeds",
       p.returncode == 0 and shlex.split(command) == [str(source / "pre-push"), "--config-hook"])
 
 root, work, env = fixture("installer")
+probe_tmp = root / "probe temp"
+probe_tmp.mkdir()
+outside_env = dict(env, GIT_CONFIG_GLOBAL=str(root / "outside-config"),
+                   GIT_CEILING_DIRECTORIES=str(root), TMPDIR=str(probe_tmp),
+                   AGENT_GUARD_INSTALL_DIR=str(root / "outside-install"))
+outside = root / "not-a-repo"
+outside.mkdir()
+p = run([str(ROOT / "install.sh")], outside, outside_env, False)
+installed = run(["git", "hook", "list", "pre-push"], work, outside_env, False)
+check("install outside a repository lists and registers the configured hook",
+      p.returncode == 0 and "agent-git-guard" in p.stdout.splitlines() and
+      installed.stdout.splitlines() == ["agent-git-guard"] and
+      (root / "outside-install" / "pre-push").is_file())
+check("install leaves no repository in the caller or probe temp folder",
+      not (outside / ".git").exists() and not any(probe_tmp.iterdir()))
 config = root / "gitconfig"
 run(["git", "config", "--global", "core.hooksPath", str(root / "custom-global-hooks")], work, env)
 run([str(ROOT / "install.sh")], work, env)
@@ -215,10 +230,12 @@ real_git = shutil.which("git")
 fakegit = fakebin / "git"
 fakegit.write_text('#!/bin/sh\ncase "$*" in *"hook list pre-push"*) exit 129 ;; esac\n' + f'exec "{real_git}" "$@"\n')
 fakegit.chmod(0o755)
-old_env = dict(env, PATH=str(fakebin) + os.pathsep + env["PATH"], AGENT_GUARD_INSTALL_DIR=str(root / "unsupported-install"))
+old_env = dict(env, TMPDIR=str(probe_tmp), PATH=str(fakebin) + os.pathsep + env["PATH"], AGENT_GUARD_INSTALL_DIR=str(root / "unsupported-install"))
 before = config.read_bytes()
 p = run([str(ROOT / "install.sh")], work, old_env, False)
 check("unsupported Git fails without configuration mutation", p.returncode != 0 and config.read_bytes() == before and not (root / "unsupported-install").exists())
+
+check("unsupported Git leaves no temporary probe repository", not any(probe_tmp.iterdir()))
 
 print(json.dumps({"checks": RESULTS, "artifacts": str(BASE)}, indent=2))
 raise SystemExit(0 if all(r["pass"] for r in RESULTS) else 1)

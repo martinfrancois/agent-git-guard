@@ -11,7 +11,12 @@ fi
 
 # Probe the capability, not a version string. Unsupported Git must not leave a
 # global hook path that silently disables a repository's own hooks.
-if ! git -c hook.agent-git-guard-probe.event=pre-push \
+# git hook list needs a repository even though the registration is global.
+probe_dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-git-guard-install.XXXXXX")
+trap 'rm -rf "$probe_dir"' EXIT
+trap 'exit 1' HUP INT TERM
+git -C "$probe_dir" init -q
+if ! git -C "$probe_dir" -c hook.agent-git-guard-probe.event=pre-push \
          -c hook.agent-git-guard-probe.command=: hook list pre-push >/dev/null 2>&1; then
   echo 'cannot install guard "git hook list": upgrade Git to a release with configured hooks; no configuration changed' >&2
   exit 1
@@ -44,6 +49,6 @@ git config --global hook.agent-git-guard.enabled true
 if [ "$MODE" = --migrate-legacy ]; then
   git config --global --unset-all core.hooksPath
 fi
-git hook list pre-push
+git -C "$probe_dir" hook list pre-push
 echo 'Installed agent-git-guard alongside repository hooks.'
 echo 'Legacy files remain in place. No repository hook was edited.'
