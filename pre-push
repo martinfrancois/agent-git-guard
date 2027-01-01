@@ -88,6 +88,10 @@ decide() {
     # A detached HEAD has no branch reflog to check, so it stays rejected.
     if [ "$local_ref" = HEAD ]; then
       local_ref=$(git symbolic-ref -q HEAD 2>/dev/null || true)
+      # If HEAD moved during the push, this would check the wrong branch's reflog.
+      if [ -n "$local_ref" ] && [ "$(git rev-parse --verify -q "$local_ref")" != "$local_sha" ]; then
+        refuse "$remote_ref" 'HEAD changed during the push; inspect and retry'
+      fi
     fi
     case "$local_ref" in
       refs/heads/*) ;;

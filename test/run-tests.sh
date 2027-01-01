@@ -83,6 +83,10 @@ for target in HEAD HEAD:feature HEAD:refs/heads/feature; do
   agent git push -q --force origin "$target" 2>/dev/null
   check "$?" 0 "agent rewriting its own commits with $target is allowed"
 done
+PUSHED=$(git commit-tree -m "from another branch" "HEAD^{tree}")
+printf 'HEAD %s refs/heads/feature %s\n' "$PUSHED" "$(git rev-parse HEAD)" |
+  agent "$STRICT" origin "$(git remote get-url origin)" >/dev/null 2>&1
+check "$?" 1 "a HEAD that moved to another branch during the push is refused"
 git checkout -q --detach; git commit -q --amend -m "amended on a detached HEAD"
 agent git push -q --force origin HEAD:refs/heads/feature 2>/dev/null
 check "$?" 1 "a rewrite from a detached HEAD is refused"
