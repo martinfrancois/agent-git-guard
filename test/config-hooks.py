@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Exercise configured hooks with real local pushes and isolated Git configuration."""
+"""Exercise configured hooks with real local pushes and isolated Git configuration.
+
+The fixtures are deleted when every check passes. Use --keep-artifacts to keep them.
+"""
+import argparse
 import json
 import os
 import shlex
@@ -7,8 +11,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import time
 
+parser = argparse.ArgumentParser(description="Test the guard as a configured Git hook.")
+parser.add_argument("--keep-artifacts", action="store_true",
+                    help="keep the fixture directory even when every check passes")
+ARGS = parser.parse_args()
 ROOT = Path(__file__).resolve().parents[1]
 BASE = Path(tempfile.mkdtemp(prefix="guard-compat-", dir=os.environ.get("TMPDIR", "/var/tmp")))
 RESULTS = []
@@ -245,5 +252,10 @@ check("unsupported Git fails without configuration mutation", p.returncode != 0 
 
 check("unsupported Git leaves no temporary probe repository", not any(probe_tmp.iterdir()))
 
-print(json.dumps({"checks": RESULTS, "artifacts": str(BASE)}, indent=2))
-raise SystemExit(0 if all(r["pass"] for r in RESULTS) else 1)
+passed = all(r["pass"] for r in RESULTS)
+artifacts = str(BASE)
+if passed and not ARGS.keep_artifacts:
+    shutil.rmtree(BASE)
+    artifacts = None
+print(json.dumps({"checks": RESULTS, "artifacts": artifacts}, indent=2))
+raise SystemExit(0 if passed else 1)
