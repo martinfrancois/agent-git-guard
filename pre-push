@@ -84,6 +84,11 @@ decide() {
     if [ "$shallow" != false ]; then
       refuse "$remote_ref" 'fetch full history before rewriting, then inspect and retry with a pinned lease'
     fi
+    # Git passes HEAD as the source of "origin HEAD" and "origin HEAD:<branch>".
+    # A detached HEAD has no branch reflog to check, so it stays rejected.
+    if [ "$local_ref" = HEAD ]; then
+      local_ref=$(git symbolic-ref -q HEAD 2>/dev/null || true)
+    fi
     case "$local_ref" in
       refs/heads/*) ;;
       *) refuse "$remote_ref" 'push from a named local branch so its rewrite history can be checked' ;;
