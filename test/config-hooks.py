@@ -143,12 +143,12 @@ run(["git", "fetch", "--unshallow", "origin"], shallow, env)
 p = run(["git", "push", f"--force-with-lease=refs/heads/feature:{expected}", "origin", "feature"], shallow, env, False)
 check("rewrite allowed after obtaining full history", p.returncode == 0)
 run(["git", "config", "--add", "agentGitGuard.protectedRef", "refs/heads/feature"], shallow, env)
-(work / "change").write_text("another\n")
-run(["git", "commit", "-qam", "another"], work, env)
-p = run(["git", "push", "origin", "HEAD:feature"], shallow, env, False)
-# Deletion guarantees a nonempty update even when the source tip is unchanged.
+(shallow / "change").write_text("another\n")
+run(["git", "commit", "-qam", "another"], shallow, env)
+p = run(["git", "push", "origin", "feature"], shallow, env, False)
+check("explicit protected ref update rejected", p.returncode != 0 and "configured as protected" in p.stderr)
 p = run(["git", "push", "origin", "--delete", "feature"], shallow, env, False)
-check("explicit protected ref rejected", p.returncode != 0 and "configured as protected" in p.stderr)
+check("explicit protected ref deletion rejected", p.returncode != 0 and "configured as protected" in p.stderr)
 
 root, work, env = fixture("dangling-head")
 origin = root / "origin.git"
