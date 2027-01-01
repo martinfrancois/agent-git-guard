@@ -78,6 +78,14 @@ echo c > b.txt; git commit -qam more
 agent git push -q origin feature 2>/dev/null; check "$?" 0 "agent fast-forwarding a branch is allowed"
 echo d > d.txt; git add -A; git commit -q --amend -m amended
 agent git push -q --force origin feature 2>/dev/null; check "$?" 0 "agent rewriting its own commits is allowed"
+for target in HEAD HEAD:feature HEAD:refs/heads/feature; do
+  git commit -q --amend -m "amended for $target"
+  agent git push -q --force origin "$target" 2>/dev/null
+  check "$?" 0 "agent rewriting its own commits with $target is allowed"
+done
+git checkout -q --detach; git commit -q --amend -m "amended on a detached HEAD"
+agent git push -q --force origin HEAD:refs/heads/feature 2>/dev/null
+check "$?" 1 "a rewrite from a detached HEAD is refused"
 
 mk rewrite1
 git checkout -qb feature; echo b > b.txt; git add -A; git commit -qm mine
@@ -92,6 +100,8 @@ cd "$TMP/rewrite1" || exit 1; git fetch -q origin
 echo z > z.txt; git add -A; git commit -q --amend -m "mine, rewritten"
 agent git push -q --force-with-lease origin feature 2>/dev/null
 check "$?" 1 "a rewrite dropping commits the branch never had is refused"
+agent git push -q --force-with-lease origin HEAD 2>/dev/null
+check "$?" 1 "the same rewrite pushed as HEAD is refused"
 git merge-base --is-ancestor "$THEIRS" "$(git ls-remote origin feature | cut -f1)" 2>/dev/null
 check "$?" 0 "the other person's commit survived"
 git rebase -q origin/feature 2>/dev/null
