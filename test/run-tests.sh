@@ -70,6 +70,10 @@ check "$?" 0 "an explicitly approved push to main is allowed"
 echo c > c.txt; git add -A; git commit -qm "another change"
 agent env AGENT_GUARD_APPROVE= git push -q origin main 2>/dev/null
 check "$?" 1 "an empty approval value is not an approval"
+for value in 0 false no; do
+  agent env AGENT_GUARD_APPROVE="$value" git push -q origin main 2>/dev/null
+  check "$?" 1 "AGENT_GUARD_APPROVE=$value is not an approval"
+done
 
 mk branch1
 git checkout -qb feature; echo b > b.txt; git add -A; git commit -qm work
