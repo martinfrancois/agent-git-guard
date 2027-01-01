@@ -12,6 +12,8 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 BASE = Path(tempfile.mkdtemp(prefix="guard-compat-", dir=os.environ.get("TMPDIR", "/var/tmp")))
 RESULTS = []
+# The guard reads these, so values from the caller's shell must not reach a fixture.
+GUARD_VARIABLES = {"CLAUDECODE", "CODEX_THREAD_ID", "CODEX_SESSION_ID", "AGENT_GUARD", "AGENT_GUARD_APPROVE"}
 
 
 def run(args, cwd, env, ok=True):
@@ -29,7 +31,8 @@ def check(name, value):
 def fixture(label, object_format="sha1"):
     root = BASE / label
     root.mkdir()
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("GIT_") and k not in GUARD_VARIABLES}
     env.update(GIT_CONFIG_GLOBAL=str(root / "gitconfig"), GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="guard-test", GIT_AUTHOR_EMAIL="test@example.invalid",
                GIT_COMMITTER_NAME="guard-test", GIT_COMMITTER_EMAIL="test@example.invalid",

@@ -16,6 +16,8 @@ export GIT_AUTHOR_NAME=guard-test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=guard-test GIT_COMMITTER_EMAIL=test@example.invalid
 export GIT_CONFIG_GLOBAL="$TMP/gitconfig" GIT_CONFIG_NOSYSTEM=1
 : > "$GIT_CONFIG_GLOBAL"
+# An approval exported in the caller's shell would let every refused push through.
+unset AGENT_GUARD_APPROVE
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=main
 
 ok()    { PASS=$((PASS+1)); printf '  ok   %s\n' "$1"; }
